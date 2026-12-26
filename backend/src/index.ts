@@ -30,6 +30,9 @@ app.use(setAppContext);
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', service: 'campus-connect-backend' });
 });
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', service: 'campus-connect-backend' });
+});
 
 app.use('/api/auth', authRoutes);
 app.use('/api/resources', resourceRoutes);
