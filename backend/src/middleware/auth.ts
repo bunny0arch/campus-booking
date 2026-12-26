@@ -2,11 +2,17 @@ import { NextFunction, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { AuthRequest, UserRole } from '../types';
 
-const ACCESS_SECRET = process.env.JWT_SECRET;
-const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
+function getAccessSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error('JWT_SECRET is required');
+  return secret;
+}
 
-if (!ACCESS_SECRET) throw new Error('JWT_SECRET is required');
-if (!REFRESH_SECRET) throw new Error('JWT_REFRESH_SECRET is required');
+function getRefreshSecret(): string {
+  const secret = process.env.JWT_REFRESH_SECRET;
+  if (!secret) throw new Error('JWT_REFRESH_SECRET is required');
+  return secret;
+}
 
 export interface TokenPayload {
   sub: string;
@@ -15,19 +21,19 @@ export interface TokenPayload {
 }
 
 export function signAccessToken(payload: TokenPayload): string {
-  return jwt.sign(payload, ACCESS_SECRET as string, { expiresIn: (process.env.JWT_EXPIRES_IN || '7d') as any });
+  return jwt.sign(payload, getAccessSecret(), { expiresIn: (process.env.JWT_EXPIRES_IN || '7d') as any });
 }
 
 export function signRefreshToken(payload: TokenPayload): string {
-  return jwt.sign(payload, REFRESH_SECRET as string, { expiresIn: (process.env.JWT_REFRESH_EXPIRES_IN || '30d') as any });
+  return jwt.sign(payload, getRefreshSecret(), { expiresIn: (process.env.JWT_REFRESH_EXPIRES_IN || '30d') as any });
 }
 
 export function verifyAccessToken(token: string): TokenPayload {
-  return jwt.verify(token, ACCESS_SECRET as string) as TokenPayload;
+  return jwt.verify(token, getAccessSecret()) as TokenPayload;
 }
 
 export function verifyRefreshToken(token: string): TokenPayload {
-  return jwt.verify(token, REFRESH_SECRET as string) as TokenPayload;
+  return jwt.verify(token, getRefreshSecret()) as TokenPayload;
 }
 
 export function setAuthCookies(res: Response, payload: TokenPayload): void {

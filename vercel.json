@@ -6,6 +6,7 @@
       "src": "frontend/package.json",
       "use": "@vercel/static-build",
       "config": {
+        "buildCommand": "npm run build",
         "distDir": "dist"
       }
     },
@@ -30,12 +31,5 @@
       "src": "/(.*)",
       "dest": "frontend/dist/index.html"
     }
-  ],
-  "env": {
-    "VITE_API_URL": {
-      "description": "Backend API base URL (e.g. https://campus-connect-api.onrender.com/api)",
-      "type": "String",
-      "required": true
-    }
-  }
+  ]
 }

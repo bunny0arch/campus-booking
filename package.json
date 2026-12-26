@@ -9,6 +9,8 @@
   ],
   "scripts": {
     "dev": "concurrently \"npm run dev --workspace=frontend\" \"npm run dev --workspace=backend\"",
+    "build": "npm run build --workspace=frontend && npm run build --workspace=backend",
+    "typecheck": "npm run typecheck --workspace=frontend && npm run typecheck --workspace=backend",
     "setup": "npm install --workspaces",
     "db:migrate": "node ./backend/dist/scripts/migrate.js",
     "db:seed": "node ./backend/dist/scripts/seed.js"
