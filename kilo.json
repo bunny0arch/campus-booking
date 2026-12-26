@@ -1,0 +1,32 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "name": "campus-connect",
+  "description": "Campus shared-resource reservation platform with React + Vite + TypeScript frontend and Node/Express + TypeScript backend with PostgreSQL RLS.",
+  "default_agent": "code",
+  "model": "kilo/kilo-auto/free",
+  "small_model": "kilo/kilo-auto/free",
+  "instructions": ["AGENTS.md"],
+  "permissions": {
+    "bash": "allow",
+    "edit": {
+      "src/**": "allow",
+      "db/**": "allow",
+      "*.json": "allow",
+      "*.ts": "allow",
+      "*.tsx": "allow",
+      "*.sql": "allow",
+      "*": "ask"
+    },
+    "task": "allow",
+    "webfetch": "allow",
+    "websearch": "allow",
+    "skill": {
+      "kilo-config": "allow"
+    }
+  },
+  "compaction": {
+    "auto": true,
+    "prune": true
+  },
+  "share": "manual"
+}

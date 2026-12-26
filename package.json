@@ -1,0 +1,22 @@
+{
+  "name": "campus-connect",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Campus shared-resource reservation platform",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace=frontend\" \"npm run dev --workspace=backend\"",
+    "setup": "npm install --workspaces",
+    "db:migrate": "node ./backend/dist/scripts/migrate.js",
+    "db:seed": "node ./backend/dist/scripts/seed.js"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
