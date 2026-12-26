@@ -34,6 +34,19 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'campus-connect-backend' });
 });
 
+const requiredServerConfig = ['DATABASE_URL', 'JWT_SECRET', 'JWT_REFRESH_SECRET'];
+app.use('/api', (req, res, next) => {
+  if (req.path === '/health') return next();
+  const missing = requiredServerConfig.filter((key) => !process.env[key]);
+  if (missing.length > 0) {
+    return res.status(503).json({
+      error: `Booking API is not configured. Set Vercel environment variables: ${missing.join(', ')}.`,
+      status: 503,
+    });
+  }
+  next();
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api/resources', resourceRoutes);
 app.use('/api/bookings', bookingRoutes);

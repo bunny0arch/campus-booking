@@ -37,7 +37,7 @@ export function verifyRefreshToken(token: string): TokenPayload {
 }
 
 export function setAuthCookies(res: Response, payload: TokenPayload): void {
-  const secure = process.env.COOKIE_SECURE === 'true';
+  const secure = process.env.COOKIE_SECURE === 'true' || process.env.VERCEL === '1';
   const sameSite = (process.env.COOKIE_SAME_SITE || 'lax') as 'lax' | 'strict' | 'none';
   const access = signAccessToken(payload);
   const refresh = signRefreshToken(payload);
