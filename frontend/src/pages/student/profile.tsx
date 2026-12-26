@@ -1,28 +1,30 @@
 import { useEffect, useState } from 'react';
+import { StudentNav } from '../../components/student-nav';
+import { ApiError } from '../../components/api-error';
+import { apiErrorMessage, fetchJson } from '../../lib/api-fetch';
 
 export function ProfilePage() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('/api/auth/me', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((data) => { setUser(data.user); setLoading(false); })
-      .catch(() => setLoading(false));
+    fetchJson<any>('/api/auth/me')
+      .then((data) => {
+        if (!data?.user || typeof data.user.fullName !== 'string') throw new Error('The server returned invalid profile data.');
+        setUser(data.user);
+      })
+      .catch((err) => setError(apiErrorMessage(err, 'Could not load your profile.')))
+      .finally(() => setLoading(false));
   }, []);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center text-stone-400">Loading profile…</div>;
-  if (!user) return <div className="min-h-screen flex items-center justify-center text-stone-500">Profile unavailable</div>;
+  if (!user) return <div className="min-h-screen bg-ivory"><StudentNav /><main className="student-content profile-content"><ApiError message={error || 'Profile unavailable.'} /></main></div>;
 
   return (
     <div className="min-h-screen bg-ivory">
-      <nav className="sticky top-0 z-40 border-b border-border bg-paper/80 backdrop-blur">
-        <div className="flex items-center justify-between px-6 py-3">
-          <span className="font-serif font-bold text-xl text-charcoal tracking-tight">Campus<span className="text-terracotta">Connect</span></span>
-          <button className="px-3 py-1.5 rounded-full border border-border bg-white text-charcoal text-sm font-medium hover:bg-muted transition">Sign out</button>
-        </div>
-      </nav>
-      <div className="px-6 py-8 max-w-2xl mx-auto">
+      <StudentNav />
+      <main className="student-content profile-content">
         <h1 className="font-serif text-3xl font-semibold mb-2">Profile</h1>
         <div className="rounded-xl border border-border bg-white p-6">
           <div className="flex items-center gap-4 mb-6">
@@ -64,7 +66,7 @@ export function ProfilePage() {
           </dl>
         </div>
         <p className="mt-6 text-xs text-stone-400">Account settings and preferences coming soon.</p>
-      </div>
+      </main>
     </div>
   );
 }

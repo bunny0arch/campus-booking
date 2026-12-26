@@ -27,22 +27,24 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-ivory px-4">
-      <div className="max-w-md w-full">
+    <main className="auth-screen">
+      <section className="auth-card">
         <div className="text-center mb-8">
           <Link to="/" className="flex items-center justify-center gap-2">
             <span className="font-serif font-bold text-2xl text-charcoal">Campus<span className="text-terracotta">Connect</span></span>
           </Link>
-          <h2 className="mt-4 font-serif text-2xl font-semibold">Student Sign In</h2>
+          <h1 className="mt-4 font-serif text-2xl font-semibold">Student Sign In</h1>
           <p className="text-stone-600">Access your reservations and book campus resources.</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-charcoal mb-1">Email address</label>
+            <label htmlFor="login-email" className="block text-sm font-medium text-charcoal mb-1">Email address</label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" aria-hidden="true" />
               <input
                 type="email"
+                id="login-email"
+                autoComplete="username"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -52,11 +54,13 @@ export function LoginPage() {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-charcoal mb-1">Password</label>
+            <label htmlFor="login-password" className="block text-sm font-medium text-charcoal mb-1">Password</label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" aria-hidden="true" />
               <input
                 type="password"
+                id="login-password"
+                autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -81,7 +85,7 @@ export function LoginPage() {
         <p className="text-center text-xs text-stone-400">
           Admin? <Link to="/admin/login" className="text-terracotta font-medium hover:underline">Administrator sign in</Link>
         </p>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build --workspace=frontend",
+  "buildCommand": "npm run build",
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/[...path].ts": {
@@ -8,6 +8,10 @@
     }
   },
   "rewrites": [
+    {
+      "source": "/api/:first/:rest*",
+      "destination": "/api/:first?__api_path=/api/:first/:rest*"
+    },
     {
       "source": "/((?!api(?:/|$)).*)",
       "destination": "/index.html"

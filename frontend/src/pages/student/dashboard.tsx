@@ -4,6 +4,9 @@ import { useAuth } from '../../context/auth-context';
 import { BookOpen, Calendar, FlaskConical, Camera } from 'lucide-react';
 import { formatDate, cn } from '../../lib/utils';
 import { StatusMark } from '../../components/status-mark';
+import { StudentNav } from '../../components/student-nav';
+import { ApiError } from '../../components/api-error';
+import { apiErrorMessage, fetchJson } from '../../lib/api-fetch';
 
 const CATEGORIES = [
   { slug: 'classrooms', label: 'Classrooms', icon: BookOpen },
@@ -13,16 +16,23 @@ const CATEGORIES = [
 ];
 
 export function StudentDashboardPage() {
-const { user, logout } = useAuth();
+const { user } = useAuth();
 const navigate = useNavigate();
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('/api/bookings/mine', { credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((data) => { setBookings(data); setLoading(false); })
-      .catch(() => setLoading(false));
+    let current = true;
+    fetchJson<unknown>('/api/bookings/mine')
+      .then((data) => {
+        if (!current) return;
+        if (!Array.isArray(data)) throw new Error('The server returned an unexpected reservation list.');
+        setBookings(data);
+      })
+      .catch((err) => { if (current) setError(apiErrorMessage(err, 'Could not load reservations.')); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
   }, []);
 
   const upcoming = bookings.filter((b) => b.status === 'confirmed' || b.status === 'pending').slice(0, 3);
@@ -30,20 +40,8 @@ const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-ivory">
-      <nav className="sticky top-0 z-40 border-b border-border bg-paper/80 backdrop-blur">
-        <div className="flex items-center justify-between px-6 py-3">
-          <Link to="/student" className="flex items-center gap-2">
-            <span className="font-serif font-bold text-xl text-charcoal tracking-tight">Campus<span className="text-terracotta">Connect</span></span>
-          </Link>
-          <button
-            onClick={() => { logout(); navigate('/login'); }}
-            className="px-3 py-1.5 rounded-full border border-border bg-white text-charcoal text-sm font-medium hover:bg-muted transition"
-          >
-            Sign out
-          </button>
-        </div>
-      </nav>
-      <div className="px-6 py-8 max-w-5xl mx-auto">
+      <StudentNav />
+      <main className="student-content dashboard-content">
         <div className="mb-8">
           <h1 className="font-serif text-3xl font-semibold">Good {morning()}, {user?.fullName}</h1>
           <p className="mt-1 text-stone-600">Reserve classrooms, courts, laboratories and equipment across campus.</p>
@@ -72,7 +70,9 @@ const navigate = useNavigate();
             <h2 className="font-serif text-xl font-semibold">Upcoming reservations</h2>
             <Link to="/student/bookings" className="text-sm text-terracotta font-medium hover:underline">View all</Link>
           </div>
-          {loading ? (
+          {error ? (
+            <ApiError message={error} />
+          ) : loading ? (
             <div className="h-32 flex items-center justify-center text-stone-400">Loading…</div>
           ) : upcoming.length === 0 ? (
             <div className="p-6 rounded-xl border border-dashed border-border bg-white text-center text-stone-500">
@@ -111,7 +111,7 @@ const navigate = useNavigate();
             </div>
           </section>
         )}
-      </div>
+      </main>
     </div>
   );
 }

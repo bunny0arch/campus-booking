@@ -179,7 +179,7 @@ export async function refresh(req: Request, res: Response): Promise<void> {
     return;
   }
   try {
-    const { verifyRefreshToken } = await import('../middleware/auth');
+    const { verifyRefreshToken } = await import('../middleware/auth.js');
     const payload = verifyRefreshToken(token);
     setAuthCookies(res, { sub: payload.sub, email: payload.email, role: payload.role });
     res.json({ message: 'Token refreshed' });

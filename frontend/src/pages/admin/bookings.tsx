@@ -1,16 +1,22 @@
 import { useEffect, useState } from 'react';
 import { AdminShell } from '../../components/admin-shell';
 import { Search } from 'lucide-react';
+import { ApiError } from '../../components/api-error';
+import { apiErrorMessage, fetchJson } from '../../lib/api-fetch';
 
 export function AdminBookingsPage() {
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('/api/bookings/admin', { credentials: 'include' })
-      .then((r) => r.ok ? r.json() : [])
-      .then((data) => { setBookings(data); setLoading(false); })
-      .catch(() => setLoading(false));
+    fetchJson<unknown>('/api/bookings/admin')
+      .then((data) => {
+        if (!Array.isArray(data)) throw new Error('The server returned an unexpected reservation list.');
+        setBookings(data);
+      })
+      .catch((err) => setError(apiErrorMessage(err, 'Could not load reservations.')))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -32,9 +38,10 @@ export function AdminBookingsPage() {
           />
         </div>
 
+        {error && <ApiError message={error} />}
         {loading ? (
           <div className="h-64 flex items-center justify-center text-stone-400">Loading…</div>
-        ) : bookings.length === 0 ? (
+        ) : error ? null : bookings.length === 0 ? (
           <div className="p-12 rounded-xl border border-dashed border-border bg-white text-center">
             <p className="text-stone-600">No bookings found.</p>
           </div>
@@ -71,14 +78,13 @@ export function AdminBookingsPage() {
                           onClick={() => {
                             const reason = prompt('Revocation reason:');
                             if (reason !== null) {
-                              fetch(`/api/bookings/admin/${b.id}/revoke`, {
+                              fetchJson(`/api/bookings/admin/${b.id}/revoke`, {
                                 method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                credentials: 'include',
                                 body: JSON.stringify({ reason }),
                               }).then(() => {
-                                setBookings(bookings.map((x) => x.id === b.id ? { ...x, status: 'cancelled' } : x));
-                              });
+                                setBookings((current) => current.map((x) => x.id === b.id ? { ...x, status: 'cancelled' } : x));
+                                setError('');
+                              }).catch((err) => setError(apiErrorMessage(err, 'Could not revoke this reservation.')));
                             }
                           }}
                           className="text-sm text-terracotta hover:underline"

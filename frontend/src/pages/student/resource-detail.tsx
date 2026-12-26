@@ -3,6 +3,9 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useToast } from '../../components/toast';
 import { Users } from 'lucide-react';
 import { formatDate, formatTime, cn } from '../../lib/utils';
+import { StudentNav } from '../../components/student-nav';
+import { ApiError } from '../../components/api-error';
+import { apiErrorMessage, fetchJson } from '../../lib/api-fetch';
 
 export function ResourceDetailPage() {
   const { id } = useParams();
@@ -12,7 +15,10 @@ export function ResourceDetailPage() {
   const [date, setDate] = useState('');
   const [slots, setSlots] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [resourceError, setResourceError] = useState('');
+  const [availabilityError, setAvailabilityError] = useState('');
   const [selectedSlot, setSelectedSlot] = useState<any>(null);
+  const [bookingBusy, setBookingBusy] = useState(false);
   const [minDate, setMinDate] = useState('');
 
   useEffect(() => {
@@ -23,46 +29,76 @@ export function ResourceDetailPage() {
 
   useEffect(() => {
     if (id) {
-      fetch(`/api/resources/${id}`, { credentials: 'include' })
-        .then((r) => r.json())
-        .then((data) => { setResource(data); setLoading(false); })
-        .catch(() => setLoading(false));
+      let current = true;
+      setLoading(true);
+      setResourceError('');
+      fetchJson<any>(`/api/resources/${id}`)
+        .then((data) => {
+          if (!current) return;
+          const item = data?.resource ?? data;
+          if (!item || typeof item !== 'object' || typeof item.name !== 'string') {
+            throw new Error('The server returned invalid resource details.');
+          }
+          setResource(item);
+        })
+        .catch((err) => { if (current) setResourceError(apiErrorMessage(err, 'Could not load this resource.')); })
+        .finally(() => { if (current) setLoading(false); });
+      return () => { current = false; };
     }
   }, [id]);
 
   useEffect(() => {
     if (id && date) {
-      fetch(`/api/bookings/availability/${id}?date=${encodeURIComponent(date)}`, { credentials: 'include' })
-        .then((r) => r.json())
-        .then((data) => { setSlots(data.slots || []); })
-        .catch(() => setSlots([]));
+      let current = true;
+      setAvailabilityError('');
+      setSelectedSlot(null);
+      fetchJson<any>(`/api/bookings/availability/${id}?date=${encodeURIComponent(date)}`)
+        .then((data) => {
+          if (!current) return;
+          if (!Array.isArray(data?.slots)) throw new Error('The server returned invalid availability data.');
+          setSlots(data.slots);
+        })
+        .catch((err) => { if (current) { setSlots([]); setAvailabilityError(apiErrorMessage(err, 'Could not load available times.')); } })
+      return () => { current = false; };
     }
   }, [id, date]);
 
   const handleBook = async (slot: any) => {
     setSelectedSlot(slot);
+    setBookingBusy(true);
     try {
-      const res = await fetch('/api/bookings', {
+      const data = await fetchJson<any>('/api/bookings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({
           resourceId: id,
           startAt: slot.start,
           endAt: slot.end,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Booking failed');
+      if (data?.error) throw new Error(data.error);
       show('Booking created — confirm within 10 minutes');
       navigate(`/student/bookings`);
     } catch (err: any) {
-      show(err.message, 'error');
+      show(apiErrorMessage(err, 'Booking failed. Please try again.'), 'error');
+    } finally {
+      setBookingBusy(false);
     }
   };
 
-  if (loading || !resource) {
+  if (loading) {
     return <div className="min-h-screen flex items-center justify-center text-stone-400">Loading resource…</div>;
+  }
+
+  if (resourceError || !resource) {
+    return (
+      <div className="min-h-screen bg-ivory">
+        <StudentNav />
+        <main className="student-content resource-detail-content space-y-4">
+          <Link to="/student/resources" className="text-sm text-stone-500 hover:text-terracotta">&larr; Back to resources</Link>
+          <ApiError message={resourceError || 'This resource could not be found.'} />
+        </main>
+      </div>
+    );
   }
 
   const today = new Date().toISOString().split('T')[0];
@@ -70,15 +106,8 @@ export function ResourceDetailPage() {
 
   return (
     <div className="min-h-screen bg-ivory">
-      <nav className="sticky top-0 z-40 border-b border-border bg-paper/80 backdrop-blur">
-        <div className="flex items-center justify-between px-6 py-3">
-          <Link to="/student/resources" className="flex items-center gap-2">
-            <span className="font-serif font-bold text-xl text-charcoal tracking-tight">Campus<span className="text-terracotta">Connect</span></span>
-          </Link>
-          <button className="px-3 py-1.5 rounded-full border border-border bg-white text-charcoal text-sm font-medium hover:bg-muted transition">Sign out</button>
-        </div>
-      </nav>
-      <div className="px-6 py-8 max-w-4xl mx-auto">
+      <StudentNav />
+      <main className="student-content resource-detail-content">
         <Link to="/student/resources" className="text-sm text-stone-500 hover:text-terracotta mb-6 inline-block">&larr; Back to resources</Link>
 
         <div className="grid lg:grid-cols-12 gap-8">
@@ -115,10 +144,16 @@ export function ResourceDetailPage() {
             <div className="sticky top-24">
               <div className="rounded-xl border border-border bg-white p-6">
                 <h2 className="font-serif text-xl font-semibold mb-4">Book this resource</h2>
+                <ol className="booking-stepper" aria-label="Booking steps">
+                  <li className="booking-step is-complete"><span className="booking-step-number">✓</span><span>Resource</span></li>
+                  <li className="booking-step is-current" aria-current="step"><span className="booking-step-number">2</span><span>Choose time</span></li>
+                  <li className="booking-step"><span className="booking-step-number">3</span><span>Confirm</span></li>
+                </ol>
 
                 <div className="mb-5">
-                  <label className="block text-sm font-medium text-charcoal mb-2">Select date</label>
+                  <label htmlFor="booking-date" className="block text-sm font-medium text-charcoal mb-2">Select date</label>
                   <input
+                    id="booking-date"
                     type="date"
                     value={date}
                     min={minDate}
@@ -140,19 +175,23 @@ export function ResourceDetailPage() {
                   <>
                     <div className="mb-4">
                       <label className="block text-sm font-medium text-charcoal mb-2">Select time slot</label>
-                      {slots.length === 0 ? (
+                      {availabilityError ? (
+                        <ApiError message={availabilityError} />
+                      ) : slots.length === 0 ? (
                         <p className="text-sm text-stone-500">No slots available for this date.</p>
                       ) : (
-                        <div className="grid grid-cols-4 gap-2">
+                        <div className="booking-time-slots grid grid-cols-4 gap-2" role="group" aria-label="Available time slots">
                           {slots.map((s) => {
                             const active = selectedSlot?.start === s.start;
                             return (
                               <button
+                                type="button"
                                 key={s.start}
+                                aria-pressed={active}
                                 onClick={() => setSelectedSlot(s.available ? s : null)}
-                                disabled={!s.available}
+                                disabled={!s.available || bookingBusy}
                                 className={cn(
-                                  'px-3 py-2 rounded border text-sm font-medium transition',
+                                  'booking-time-slot px-3 py-2 rounded border text-sm font-medium transition',
                                   !s.available
                                     ? 'border-stone/20 bg-stone/5 text-stone-400 cursor-not-allowed'
                                     : active
@@ -175,10 +214,13 @@ export function ResourceDetailPage() {
                         <div className="font-semibold">{formatDate(selectedSlot.start)} &middot; {formatTime(selectedSlot.start)} – {formatTime(selectedSlot.end)}</div>
                         <div className="text-xs text-stone-600 mt-1">Duration: {Math.round((new Date(selectedSlot.end).getTime() - new Date(selectedSlot.start).getTime()) / 60000)} min</div>
                         <button
+                          type="button"
                           onClick={() => handleBook(selectedSlot)}
+                          disabled={bookingBusy}
+                          aria-live="polite"
                           className="mt-3 w-full py-3 rounded bg-terracotta text-white font-semibold disabled:opacity-50 hover:bg-terracotta/90 transition"
                         >
-                          Reserve slot
+                          {bookingBusy ? 'Submitting reservation…' : 'Reserve slot'}
                         </button>
                       </div>
                     )}
@@ -188,7 +230,7 @@ export function ResourceDetailPage() {
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

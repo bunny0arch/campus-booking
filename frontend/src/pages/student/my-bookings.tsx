@@ -2,35 +2,44 @@ import { useEffect, useState } from 'react';
 import { useToast } from '../../components/toast';
 import { StatusMark } from '../../components/status-mark';
 import { formatDateTime, cn } from '../../lib/utils';
+import { StudentNav } from '../../components/student-nav';
+import { ApiError } from '../../components/api-error';
+import { apiErrorMessage, fetchJson } from '../../lib/api-fetch';
 
 export function MyBookingsPage() {
   const { show } = useToast();
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
 
   useEffect(() => {
     const params = new URLSearchParams();
     if (filter !== 'all') params.set('status', filter);
-    fetch(`/api/bookings/mine${params.toString() ? '?' + params.toString() : ''}`, { credentials: 'include' })
-      .then((r) => r.ok ? r.json() : [])
-      .then((data) => { setBookings(data); setLoading(false); })
-      .catch(() => setLoading(false));
+    let current = true;
+    setLoading(true);
+    setError('');
+    fetchJson<unknown>(`/api/bookings/mine${params.toString() ? '?' + params.toString() : ''}`)
+      .then((data) => {
+        if (!current) return;
+        if (!Array.isArray(data)) throw new Error('The server returned an unexpected reservation list.');
+        setBookings(data);
+      })
+      .catch((err) => { if (current) setError(apiErrorMessage(err, 'Could not load reservations.')); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
   }, [filter]);
 
   const handleCancel = async (id: string, reason: string) => {
     try {
-      const res = await fetch(`/api/bookings/mine/${id}/cancel`, {
+      await fetchJson(`/api/bookings/mine/${id}/cancel`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ reason }),
       });
-      if (!res.ok) throw new Error('Cancellation failed');
       show('Booking cancelled');
-      setBookings(bookings.map((b) => b.id === id ? { ...b, status: 'cancelled' } : b));
+      setBookings((current) => current.map((b) => b.id === id ? { ...b, status: 'cancelled' } : b));
     } catch (err: any) {
-      show(err.message || 'Cancellation failed', 'error');
+      show(apiErrorMessage(err, 'Cancellation failed.'), 'error');
     }
   };
 
@@ -38,21 +47,17 @@ export function MyBookingsPage() {
 
   return (
     <div className="min-h-screen bg-ivory">
-      <nav className="sticky top-0 z-40 border-b border-border bg-paper/80 backdrop-blur">
-        <div className="flex items-center justify-between px-6 py-3">
-          <span className="font-serif font-bold text-xl text-charcoal tracking-tight">Campus<span className="text-terracotta">Connect</span></span>
-          <button className="px-3 py-1.5 rounded-full border border-border bg-white text-charcoal text-sm font-medium hover:bg-muted transition">Sign out</button>
-        </div>
-      </nav>
-      <div className="px-6 py-8 max-w-4xl mx-auto">
+      <StudentNav />
+      <main className="student-content reservations-content">
         <h1 className="font-serif text-3xl font-semibold mb-2">My Reservations</h1>
         <p className="text-stone-600 mb-6">Manage your upcoming and past bookings.</p>
 
-        <div className="flex gap-2 mb-6">
+        <div className="booking-filter-list flex gap-2 mb-6" role="group" aria-label="Filter reservations by status">
           {['all', 'pending', 'confirmed', 'active', 'completed', 'cancelled', 'expired'].map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
+              aria-pressed={filter === f}
               className={cn(
                 'px-3 py-1.5 rounded-full text-sm font-medium border transition',
                 filter === f
@@ -65,7 +70,9 @@ export function MyBookingsPage() {
           ))}
         </div>
 
-        {loading ? (
+        {error ? (
+          <ApiError message={error} />
+        ) : loading ? (
           <div className="h-64 flex items-center justify-center text-stone-400">Loading reservations…</div>
         ) : filtered.length === 0 ? (
           <div className="p-12 rounded-xl border border-dashed border-border bg-white text-center">
@@ -74,7 +81,7 @@ export function MyBookingsPage() {
         ) : (
           <div className="space-y-3">
             {filtered.map((b) => (
-              <div key={b.id} className="flex items-center justify-between px-4 py-4 rounded-xl border border-border bg-white">
+              <div key={b.id} className="reservation-ticket flex items-center justify-between px-4 py-4 rounded-xl border border-border bg-white">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <h3 className="font-semibold">{b.resourceName || 'Resource'}</h3>
@@ -102,7 +109,7 @@ export function MyBookingsPage() {
             ))}
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }

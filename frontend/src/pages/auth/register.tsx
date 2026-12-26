@@ -41,20 +41,21 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-ivory px-4">
-      <div className="max-w-md w-full">
+    <main className="auth-screen">
+      <section className="auth-card auth-card-wide">
         <div className="text-center mb-8">
           <Link to="/" className="flex items-center justify-center gap-2">
             <span className="font-serif font-bold text-2xl text-charcoal">Campus<span className="text-terracotta">Connect</span></span>
           </Link>
-          <h2 className="mt-4 font-serif text-2xl font-semibold">Create Account</h2>
+          <h1 className="mt-4 font-serif text-2xl font-semibold">Create Account</h1>
           <p className="text-stone-600">Join as a student to reserve campus resources.</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-charcoal mb-1">Full name</label>
+            <label htmlFor="register-name" className="block text-sm font-medium text-charcoal mb-1">Full name</label>
             <input
               type="text" required
+              id="register-name" autoComplete="name"
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
               className="w-full py-2.5 rounded border border-border bg-paper text-charcoal focus:border-terracotta focus:outline-none transition"
@@ -62,11 +63,12 @@ export function RegisterPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-charcoal mb-1">College email</label>
+            <label htmlFor="register-email" className="block text-sm font-medium text-charcoal mb-1">College email</label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" aria-hidden="true" />
               <input
                 type="email" required
+                id="register-email" autoComplete="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 className="w-full pl-10 pr-3 py-2.5 rounded border border-border bg-paper text-charcoal focus:border-terracotta focus:outline-none transition"
@@ -75,9 +77,10 @@ export function RegisterPage() {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-charcoal mb-1">Student ID</label>
+            <label htmlFor="register-student-id" className="block text-sm font-medium text-charcoal mb-1">Student ID</label>
             <input
               type="text" required
+              id="register-student-id"
               value={form.studentId}
               onChange={(e) => setForm({ ...form, studentId: e.target.value })}
               className="w-full py-2.5 rounded border border-border bg-paper text-charcoal focus:border-terracotta focus:outline-none transition"
@@ -85,9 +88,10 @@ export function RegisterPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-charcoal mb-1">Department</label>
+            <label htmlFor="register-department" className="block text-sm font-medium text-charcoal mb-1">Department</label>
             <input
               type="text" required
+              id="register-department"
               value={form.department}
               onChange={(e) => setForm({ ...form, department: e.target.value })}
               className="w-full py-2.5 rounded border border-border bg-paper text-charcoal focus:border-terracotta focus:outline-none transition"
@@ -95,8 +99,9 @@ export function RegisterPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-charcoal mb-1">Academic year</label>
+            <label htmlFor="register-year" className="block text-sm font-medium text-charcoal mb-1">Academic year</label>
             <select
+              id="register-year"
               value={form.academicYear}
               onChange={(e) => setForm({ ...form, academicYear: e.target.value })}
               className="w-full py-2.5 rounded border border-border bg-paper text-charcoal focus:border-terracotta focus:outline-none transition"
@@ -105,9 +110,10 @@ export function RegisterPage() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-charcoal mb-1">Password</label>
+            <label htmlFor="register-password" className="block text-sm font-medium text-charcoal mb-1">Password</label>
             <input
               type="password" required
+              id="register-password" autoComplete="new-password"
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               className="w-full py-2.5 rounded border border-border bg-paper text-charcoal focus:border-terracotta focus:outline-none transition"
@@ -115,9 +121,10 @@ export function RegisterPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-charcoal mb-1">Confirm password</label>
+            <label htmlFor="register-confirm-password" className="block text-sm font-medium text-charcoal mb-1">Confirm password</label>
             <input
               type="password" required
+              id="register-confirm-password" autoComplete="new-password"
               value={form.confirmPassword}
               onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
               className="w-full py-2.5 rounded border border-border bg-paper text-charcoal focus:border-terracotta focus:outline-none transition"
@@ -136,7 +143,7 @@ export function RegisterPage() {
           Already have an account?{' '}
           <Link to="/login" className="text-terracotta font-medium hover:underline">Sign in</Link>
         </p>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

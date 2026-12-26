@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { AdminShell } from '../../components/admin-shell';
 import { Link } from 'react-router-dom';
 import { Building, Calendar, AlertCircle, Clock, Users } from 'lucide-react';
+import { ApiError } from '../../components/api-error';
+import { apiErrorMessage, fetchJson } from '../../lib/api-fetch';
 
 const KPI = [
   { label: 'Total resources', value: '--', icon: Building },
@@ -14,12 +16,16 @@ const KPI = [
 export function AdminDashboardPage() {
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('/api/bookings/stats', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((data) => { setStats(data); setLoading(false); })
-      .catch(() => setLoading(false));
+    fetchJson<any>('/api/bookings/stats')
+      .then((data) => {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('The server returned invalid dashboard data.');
+        setStats(data);
+      })
+      .catch((err) => setError(apiErrorMessage(err, 'Could not load dashboard statistics.')))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -27,6 +33,7 @@ export function AdminDashboardPage() {
       <div className="max-w-5xl">
         <h1 className="font-serif text-3xl font-semibold mb-2">Admin Dashboard</h1>
         <p className="text-stone-600 mb-8">Overview of campus resource operations.</p>
+        {error && <div className="mb-6"><ApiError message={error} /></div>}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
           {KPI.map((k) => (

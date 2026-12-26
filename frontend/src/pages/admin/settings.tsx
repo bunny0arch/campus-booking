@@ -1,33 +1,40 @@
 import { useEffect, useState } from 'react';
 import { AdminShell } from '../../components/admin-shell';
+import { ApiError } from '../../components/api-error';
+import { apiErrorMessage, fetchJson } from '../../lib/api-fetch';
 
 export function AdminSettingsPage() {
   const [settings, setSettings] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
 
   useEffect(() => {
-    fetch('/api/admin/settings', { credentials: 'include' })
-      .then((r) => r.json())
+    fetchJson<unknown>('/api/admin/settings')
       .then((data) => {
+        if (!Array.isArray(data)) throw new Error('The server returned unexpected settings data.');
         const map: Record<string, any> = {};
         data.forEach((s: any) => { try { map[s.key] = JSON.parse(s.value); } catch { map[s.key] = s.value; } });
         setSettings(map);
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch((err) => setError(apiErrorMessage(err, 'Could not load platform settings.')))
+      .finally(() => setLoading(false));
   }, []);
 
   const save = async (key: string) => {
     const value = editValue !== '' ? editValue : String(settings[key]);
-    await fetch(`/api/admin/settings/${key}`, {
+    try {
+      await fetchJson(`/api/admin/settings/${key}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
       body: JSON.stringify({ value }),
-    });
-    setEditing(null);
+      });
+      setEditing(null);
+      setError('');
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not save this setting.'));
+    }
   };
 
   return (
@@ -36,9 +43,10 @@ export function AdminSettingsPage() {
         <h1 className="font-serif text-3xl font-semibold mb-2">Platform Settings</h1>
         <p className="text-stone-600 mb-8">Configure global booking rules and platform behaviour.</p>
 
+        {error && <ApiError message={error} />}
         {loading ? (
           <div className="h-64 flex items-center justify-center text-stone-400">Loading…</div>
-        ) : (
+        ) : !error ? (
           <div className="space-y-5">
             {Object.entries(settings).map(([key, value]) => (
               <div key={key} className="flex items-center justify-between px-4 py-4 rounded-xl border border-border bg-white">
@@ -69,7 +77,7 @@ export function AdminSettingsPage() {
               </div>
             ))}
           </div>
-        )}
+        ) : null}
       </div>
     </AdminShell>
   );

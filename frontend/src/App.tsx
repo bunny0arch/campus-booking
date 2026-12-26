@@ -1,10 +1,10 @@
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/auth-context';
 import { ToastProvider } from './components/toast';
 
 function PrivateRoute({ roles }: { roles?: string[] }) {
   const { user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <div className="app-loading" role="status"><span aria-hidden="true" />Checking your campus session…</div>;
   if (!user) return <Navigate to="/login" replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/unauthorized" replace />;
   return <Outlet />;
@@ -20,7 +20,7 @@ export function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/admin/login" element={<AdminLoginPage />} />
-            <Route path="/unauthorized" element={<div className="p-10 text-center">Not authorized</div>} />
+            <Route path="/unauthorized" element={<main className="auth-screen"><section className="auth-card"><p className="eyebrow-label">ACCESS CONTROL</p><h1>Not authorized</h1><p>Your account does not have permission to view this page.</p><Link to="/login" className="return-link">Return to sign in</Link></section></main>} />
 
             <Route element={<PrivateRoute />}>
               <Route path="/student" element={<StudentDashboardPage />} />
@@ -36,8 +36,9 @@ export function App() {
               <Route path="/admin/bookings" element={<AdminBookingsPage />} />
               <Route path="/admin/users" element={<AdminUsersPage />} />
               <Route path="/admin/audit" element={<AdminAuditPage />} />
-              <Route path="/admin/settings" element={<AdminSettingsPage />} />
-            </Route>
+            <Route path="/admin/settings" element={<AdminSettingsPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
       </ToastProvider>

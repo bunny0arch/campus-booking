@@ -2,16 +2,22 @@ import { useEffect, useState } from 'react';
 import { AdminShell } from '../../components/admin-shell';
 import { Link } from 'react-router-dom';
 import { Search, Plus } from 'lucide-react';
+import { ApiError } from '../../components/api-error';
+import { apiErrorMessage, fetchJson } from '../../lib/api-fetch';
 
 export function AdminResourcesPage() {
   const [resources, setResources] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('/api/admin/resources', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((data) => { setResources(data); setLoading(false); })
-      .catch(() => setLoading(false));
+    fetchJson<unknown>('/api/admin/resources')
+      .then((data) => {
+        if (!Array.isArray(data)) throw new Error('The server returned an unexpected resource list.');
+        setResources(data);
+      })
+      .catch((err) => setError(apiErrorMessage(err, 'Could not load resources.')))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -38,6 +44,8 @@ export function AdminResourcesPage() {
 
         {loading ? (
           <div className="h-64 flex items-center justify-center text-stone-400">Loading…</div>
+        ) : error ? (
+          <ApiError message={error} />
         ) : resources.length === 0 ? (
           <div className="p-12 rounded-xl border border-dashed border-border bg-white text-center">
             <p className="text-stone-600">No resources found.</p>

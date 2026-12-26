@@ -1,15 +1,21 @@
 import { useEffect, useState } from 'react';
 import { AdminShell } from '../../components/admin-shell';
+import { ApiError } from '../../components/api-error';
+import { apiErrorMessage, fetchJson } from '../../lib/api-fetch';
 
 export function AdminAuditPage() {
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('/api/admin/audit', { credentials: 'include' })
-      .then((r) => r.ok ? r.json() : [])
-      .then((data) => { setLogs(data); setLoading(false); })
-      .catch(() => setLoading(false));
+    fetchJson<unknown>('/api/admin/audit')
+      .then((data) => {
+        if (!Array.isArray(data)) throw new Error('The server returned unexpected audit data.');
+        setLogs(data);
+      })
+      .catch((err) => setError(apiErrorMessage(err, 'Could not load audit logs.')))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -22,9 +28,10 @@ export function AdminAuditPage() {
           </div>
         </div>
 
+        {error && <ApiError message={error} />}
         {loading ? (
           <div className="h-64 flex items-center justify-center text-stone-400">Loading…</div>
-        ) : logs.length === 0 ? (
+        ) : error ? null : logs.length === 0 ? (
           <div className="p-12 rounded-xl border border-dashed border-border bg-white text-center">
             <p className="text-stone-600">No audit events recorded yet.</p>
           </div>

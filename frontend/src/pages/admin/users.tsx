@@ -1,37 +1,46 @@
 import { useEffect, useState } from 'react';
 import { AdminShell } from '../../components/admin-shell';
 import { Search } from 'lucide-react';
+import { ApiError } from '../../components/api-error';
+import { apiErrorMessage, fetchJson } from '../../lib/api-fetch';
 
 export function AdminUsersPage() {
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('/api/admin/users', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((data) => { setUsers(data); setLoading(false); })
-      .catch(() => setLoading(false));
+    fetchJson<unknown>('/api/admin/users')
+      .then((data) => {
+        if (!Array.isArray(data)) throw new Error('The server returned an unexpected user list.');
+        setUsers(data);
+      })
+      .catch((err) => setError(apiErrorMessage(err, 'Could not load students.')))
+      .finally(() => setLoading(false));
   }, []);
 
   const handleSuspend = async (id: string) => {
     const reason = prompt('Suspension reason:');
     const until = prompt('Suspended until (YYYY-MM-DDTHH:mm) or leave blank:');
     if (reason === null) return;
-    await fetch(`/api/admin/users/${id}/suspend`, {
+    try {
+      await fetchJson(`/api/admin/users/${id}/suspend`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
       body: JSON.stringify({ reason, suspendedUntil: until || undefined }),
-    });
-    setUsers(users.map((u) => u.id === id ? { ...u, bookingSuspended: true } : u));
+      });
+      setUsers((current) => current.map((u) => u.id === id ? { ...u, bookingSuspended: true } : u));
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not suspend this student.'));
+    }
   };
 
   const handleReinstate = async (id: string) => {
-    await fetch(`/api/admin/users/${id}/reinstate`, {
-      method: 'POST',
-      credentials: 'include',
-    });
-    setUsers(users.map((u) => u.id === id ? { ...u, bookingSuspended: false } : u));
+    try {
+      await fetchJson(`/api/admin/users/${id}/reinstate`, { method: 'POST' });
+      setUsers((current) => current.map((u) => u.id === id ? { ...u, bookingSuspended: false } : u));
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not reinstate this student.'));
+    }
   };
 
   return (
@@ -53,9 +62,10 @@ export function AdminUsersPage() {
           />
         </div>
 
+        {error && <ApiError message={error} />}
         {loading ? (
           <div className="h-64 flex items-center justify-center text-stone-400">Loading…</div>
-        ) : (
+        ) : !error ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -95,7 +105,7 @@ export function AdminUsersPage() {
               </tbody>
             </table>
           </div>
-        )}
+        ) : null}
       </div>
     </AdminShell>
   );
